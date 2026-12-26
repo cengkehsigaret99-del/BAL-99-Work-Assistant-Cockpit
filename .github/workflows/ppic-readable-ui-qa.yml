@@ -58,7 +58,7 @@ jobs:
           if(/sk-proj-|sk-[A-Za-z0-9]{25,}/.test(JSON.stringify([html,css,js])))throw Error('Possible secret in public assets');
           for(const filename of ['ppic-readable-ui.css','ppic-reading-ui.js'])
             if(!deploy.includes(filename)||!sw.includes(filename))throw Error('Missing public asset '+filename);
-          if(!sw.includes('bal-ppic-public-shell-v71-readable-charcoal'))throw Error('Stale cache key');
+          if(!sw.includes('bal-ppic-public-shell-v75-stage2-cukai-source'))throw Error('Stale cache key');
           if(!charcoal.includes('--charcoal-bg:#151719'))throw Error('Charcoal theme unexpectedly changed');
           JS
       - name: Install Chromium browser for mobile and desktop UAT
