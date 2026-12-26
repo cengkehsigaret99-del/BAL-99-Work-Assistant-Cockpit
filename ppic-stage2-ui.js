@@ -10,6 +10,19 @@
  const number=(v,unit='')=>typeof v==='number'&&Number.isFinite(v)?new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(v)+(unit?' '+unit:''):'Belum tersedia';
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  const list=x=>Array.isArray(x)?x:[];
+ // For excise, use the matching source fact rather than a period-specific sentence
+ // persisted in an older analytical snapshot. A zero book value is not an opname.
+ function checkDescription(check,indicators){
+  if(check.code!=='CUKAI_BOOK_MUTATION')return check.message||'Belum ada uraian';
+  const base='Persamaan saldo buku pita tidak membuktikan penerimaan fisik.';
+  const facts=list(obj(indicators).CUKAI).filter(f=>f&&f.key==='not_arrived_keping'&&
+   typeof check.source_document_id==='string'&&check.source_document_id.length>0&&
+   f.document_id===check.source_document_id&&f.quality==='SOURCE'&&f.unit==='keping'&&
+   typeof f.value==='number'&&Number.isFinite(f.value)&&f.value>=0);
+  if(facts.length!==1)return base+' Jumlah penerimaan yang belum terkonfirmasi belum tersedia pada sumber yang sama.';
+  return base+' Penerimaan belum terkonfirmasi menurut sumber: '+number(facts[0].value,'keping')+
+   '. Ini bukan konfirmasi stok fisik.';
+ }
  function buildModel(payload,period){
   const p=obj(payload);
   if(p.ok!==true||p.period!==period)throw Error('Periode rekonsiliasi tidak cocok.');
@@ -58,7 +71,7 @@
      GILING_VERPACK_BJ_HANDOVER:'Serah-terima Giling → Verpack → BJ'
     }[check.code]||check.code;
     head.append(make('strong',title),make('span',STATES[check.state]||check.state,'ppic-s2-tag'));
-    item.append(head,make('p',check.message||'Belum ada uraian','ppic-s2-muted'));
+    item.append(head,make('p',checkDescription(check,m.indicators),'ppic-s2-muted'));
     if(check.state==='PASS'&&check.reported!==null)item.append(make('p','Hasil buku: '+number(check.reported,check.unit||''),'ppic-s2-value'));
     if(check.state==='PASS'&&check.do_pack!==null&&check.bj_pack!==null)item.append(make('p','DO '+number(check.do_pack,'pack')+' = BJ '+number(check.bj_pack,'pack'),'ppic-s2-value'));
     cbox.append(item);
@@ -98,5 +111,5 @@
   doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&enabled&&!loading)refresh();});
   reset();
  }
- return{buildModel,mount};
+ return{buildModel,mount,checkDescription};
 });
