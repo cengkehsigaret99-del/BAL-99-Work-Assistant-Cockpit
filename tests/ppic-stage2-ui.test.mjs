@@ -23,3 +23,19 @@ test('period mismatches and unknown statuses fail closed',()=>{
  assert.throws(()=>buildModel(base(),'2026-10'));
  const broken=base();broken.latest.status='APPROVED';assert.throws(()=>buildModel(broken,period));
 });
+
+test('Stage 2 excise description uses matching source facts and never stale prose',()=>{
+ const {checkDescription}=stage2;
+ const check={code:'CUKAI_BOOK_MUTATION',source_document_id:'SYNTHETIC_EXCISE',message:'Stale synthetic amount: 123456 keping'};
+ const fact={key:'not_arrived_keping',document_id:'SYNTHETIC_EXCISE',quality:'SOURCE',unit:'keping',value:0};
+ const description=(facts)=>checkDescription(check,{CUKAI:facts});
+ assert.match(description([fact]),/menurut sumber: 0 keping/);
+ assert.match(description([fact]),/bukan konfirmasi stok fisik/);
+ assert.doesNotMatch(description([fact]),/123456/);
+ assert.match(description([{...fact,value:73}]),/73 keping/);
+ for(const f of [[],[{...fact,value:null}],[{...fact,quality:'MISSING'}],[{...fact,document_id:'SYNTHETIC_OTHER'}],[fact,{...fact,value:73}]]){
+  assert.match(description(f),/belum tersedia/);
+  assert.doesNotMatch(description(f),/123456/);
+ }
+ assert.equal(checkDescription({code:'OTHER',message:'Original synthetic message'},{}),'Original synthetic message');
+});
